@@ -4,6 +4,10 @@ Rust backend plus QML page for AirPods control experiments on Linux and Plasma 6
 
 The current runnable slice focuses on AirPods. It opens a native Linux Bluetooth L2CAP socket directly from Rust, connects to the AirPods AACP PSM `0x1001`, sends the AirPods bootstrap packets, and then writes AirPods control packets from the QML page. It does not shell out to `bluetoothctl`.
 
+<img width="658" height="788" alt="image" src="https://github.com/user-attachments/assets/76e8414f-a8be-41c8-90c0-2af23c7f9496" />
+<img width="2080" height="1714" alt="image" src="https://github.com/user-attachments/assets/8ede718b-c88d-459a-b5de-ab5c8371854b" />
+
+
 ## Run
 
 ```sh
