@@ -53,8 +53,8 @@ Controls.Pane {
 
                     Rectangle {
                         Layout.alignment: Qt.AlignVCenter
-                        width: Kirigami.Units.smallSpacing
-                        height: Kirigami.Units.smallSpacing
+                        Layout.preferredWidth: Kirigami.Units.smallSpacing
+                        Layout.preferredHeight: Kirigami.Units.smallSpacing
                         radius: width / 2
                         color: !full.rootItem.backendOnline ? Kirigami.Theme.disabledTextColor
                             : full.rootItem.selectedDevice.connected ? Kirigami.Theme.positiveTextColor

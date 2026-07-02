@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base-devel
+
+    steps:
+      - name: Install system dependencies
+        run: |
+          pacman -Syu --noconfirm --needed \
+            appstream \
+            cmake \
+            desktop-file-utils \
+            extra-cmake-modules \
+            git \
+            kdbusaddons \
+            kpackage \
+            kirigami \
+            kwindowsystem \
+            libxml2 \
+            plasma-workspace \
+            qqc2-desktop-style \
+            qt6-base \
+            qt6-declarative \
+            qt6-svg \
+            rustup
+
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        run: rustup toolchain install
+
+      - name: Check Rust formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run Rust tests
+        run: cargo test --locked
+
+      - name: Run Rust clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Build Qt launcher
+        run: |
+          cmake -S . -B build/ci -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+          cmake --build build/ci
+
+      - name: Validate desktop assets
+        run: |
+          desktop-file-validate packaging/lheadphone.desktop
+          xmllint --noout packaging/lheadphone.svg
+
+      - name: Lint QML
+        run: |
+          /usr/lib/qt6/bin/qmllint --unqualified disable qml/Main.qml
+          /usr/lib/qt6/bin/qmllint --unqualified disable plasmoid/contents/ui/*.qml
+
+      - name: Validate Plasma applet package
+        run: |
+          APPSTREAM_XML="${RUNNER_TEMP:-/tmp}/lheadphone-appstream.xml"
+          KPACKAGE_ROOT="$(mktemp -d)"
+          kpackagetool6 --type Plasma/Applet --appstream-metainfo-output "$APPSTREAM_XML" --appstream-metainfo plasmoid
+          appstreamcli validate --no-net --explain "$APPSTREAM_XML"
+          kpackagetool6 --type Plasma/Applet --packageroot "$KPACKAGE_ROOT" --install plasmoid

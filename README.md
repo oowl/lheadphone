@@ -4,6 +4,7 @@ Rust backend plus QML page for AirPods control experiments on Linux and Plasma 6
 
 The current runnable slice focuses on AirPods. It opens a native Linux Bluetooth L2CAP socket directly from Rust, connects to the AirPods AACP PSM `0x1001`, sends the AirPods bootstrap packets, and then writes AirPods control packets from the QML page. It does not shell out to `bluetoothctl`.
 
+## Screenshots
 <img width="658" height="788" alt="image" src="https://github.com/user-attachments/assets/76e8414f-a8be-41c8-90c0-2af23c7f9496" />
 <img width="2080" height="1714" alt="image" src="https://github.com/user-attachments/assets/8ede718b-c88d-459a-b5de-ab5c8371854b" />
 
@@ -122,8 +123,18 @@ The API shape intentionally mirrors the D-Bus methods from the protocol notes, s
 ## Verify
 
 ```sh
-cargo test
-qmllint qml/Main.qml
+cargo fmt --all -- --check
+cargo test --locked
+cargo clippy --locked --all-targets -- -D warnings
+cmake -S . -B build/ci -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+cmake --build build/ci
+desktop-file-validate packaging/lheadphone.desktop
+xmllint --noout packaging/lheadphone.svg
+/usr/lib/qt6/bin/qmllint --unqualified disable qml/Main.qml
 /usr/lib/qt6/bin/qmllint --unqualified disable plasmoid/contents/ui/*.qml
-kpackagetool6 --type Plasma/Applet --appstream-metainfo plasmoid
+APPSTREAM_XML="$(mktemp)"
+KPACKAGE_ROOT="$(mktemp -d)"
+kpackagetool6 --type Plasma/Applet --appstream-metainfo-output "$APPSTREAM_XML" --appstream-metainfo plasmoid
+appstreamcli validate --no-net --explain "$APPSTREAM_XML"
+kpackagetool6 --type Plasma/Applet --packageroot "$KPACKAGE_ROOT" --install plasmoid
 ```

@@ -546,7 +546,7 @@ fn parse_hex_packet(input: &str) -> Result<Vec<u8>, String> {
         .or_else(|| trimmed.strip_prefix("0X"))
         .unwrap_or(trimmed)
         .replace([' ', ':', '-', ','], "");
-    if compact.len() % 2 != 0 {
+    if !compact.len().is_multiple_of(2) {
         return Err("compact hex packet must have an even number of digits".to_string());
     }
 

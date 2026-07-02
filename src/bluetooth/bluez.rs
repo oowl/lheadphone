@@ -146,7 +146,7 @@ pub fn scan_headphones(timeout: Duration) -> Result<Vec<BluetoothDevice>, String
         .collect::<Vec<_>>();
 
     dedupe_devices(&mut devices);
-    devices.sort_by(|left, right| device_sort_key(left).cmp(&device_sort_key(right)));
+    devices.sort_by_key(device_sort_key);
     Ok(devices)
 }
 
@@ -238,12 +238,10 @@ fn classify_device(
         BluetoothDeviceKind::AirPods
     } else if is_sony(name) {
         BluetoothDeviceKind::Sony
+    } else if looks_like_headphones(name, icon) {
+        BluetoothDeviceKind::Headphones
     } else {
-        if looks_like_headphones(name, icon) {
-            BluetoothDeviceKind::Headphones
-        } else {
-            BluetoothDeviceKind::Other
-        }
+        BluetoothDeviceKind::Other
     }
 }
 
@@ -815,7 +813,7 @@ impl DbusWriter {
     }
 
     fn align(&mut self, alignment: usize) {
-        while self.bytes.len() % alignment != 0 {
+        while !self.bytes.len().is_multiple_of(alignment) {
             self.bytes.push(0);
         }
     }

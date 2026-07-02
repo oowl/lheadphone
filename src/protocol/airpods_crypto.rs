@@ -106,7 +106,7 @@ fn expand_key(key: &[u8; 16]) -> [u8; 176] {
     while generated < expanded.len() {
         temp.copy_from_slice(&expanded[generated - 4..generated]);
 
-        if generated % 16 == 0 {
+        if generated.is_multiple_of(16) {
             temp.rotate_left(1);
             for byte in &mut temp {
                 *byte = SBOX[*byte as usize];
