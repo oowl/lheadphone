@@ -1,0 +1,100 @@
+# Maintainer: LHeadphone contributors
+
+pkgname=lheadphone
+pkgver=0.1.0
+pkgrel=5
+pkgdesc='Linux AirPods control backend, QML app, and Plasma applet'
+arch=('x86_64')
+license=('MIT')
+depends=(
+  'bluez'
+  'glibc'
+  'hicolor-icon-theme'
+  'kdbusaddons'
+  'kirigami'
+  'libcap'
+  'plasma-workspace'
+  'qqc2-desktop-style'
+  'qt6-base'
+  'qt6-declarative'
+  'qt6-svg'
+  'systemd'
+  'kwindowsystem'
+)
+makedepends=('cargo' 'cmake' 'extra-cmake-modules' 'libxml2' 'rust')
+optdepends=(
+  'qt6-wayland: native Qt Wayland platform support'
+)
+options=('!debug')
+install="${pkgname}.install"
+source=()
+sha256sums=()
+
+prepare() {
+  local repo_root="${startdir}/../.."
+  local build_src="${srcdir}/${pkgname}-${pkgver}"
+
+  rm -rf "$build_src"
+  mkdir -p "$build_src"
+
+  cp -a \
+    "$repo_root/CMakeLists.txt" \
+    "$repo_root/Cargo.toml" \
+    "$repo_root/Cargo.lock" \
+    "$repo_root/LICENSE" \
+    "$repo_root/README.md" \
+    "$repo_root/gui" \
+    "$repo_root/src" \
+    "$repo_root/qml" \
+    "$repo_root/plasmoid" \
+    "$build_src/"
+
+  mkdir -p "$build_src/packaging"
+  cp -a \
+    "$repo_root/packaging/lheadphone" \
+    "$repo_root/packaging/lheadphone.desktop" \
+    "$repo_root/packaging/lheadphone.svg" \
+    "$repo_root/packaging/lheadphoned.service" \
+    "$build_src/packaging/"
+}
+
+build() {
+  cd "${srcdir}/${pkgname}-${pkgver}"
+  CARGO_TARGET_DIR=target cargo build --release --locked --offline --bin lheadphoned
+  cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build build
+}
+
+check() {
+  cd "${srcdir}/${pkgname}-${pkgver}"
+  CARGO_TARGET_DIR=target cargo test --release --locked --offline
+  desktop-file-validate packaging/lheadphone.desktop
+  xmllint --noout packaging/lheadphone.svg
+  /usr/lib/qt6/bin/qmllint --unqualified disable qml/Main.qml
+  /usr/lib/qt6/bin/qmllint --unqualified disable plasmoid/contents/ui/*.qml
+  kpackagetool6 --type Plasma/Applet --appstream-metainfo plasmoid >/dev/null
+}
+
+package() {
+  cd "${srcdir}/${pkgname}-${pkgver}"
+
+  install -Dm755 target/release/lheadphoned "${pkgdir}/usr/bin/lheadphoned"
+  install -Dm755 build/lheadphone-ui "${pkgdir}/usr/bin/lheadphone-ui"
+  install -Dm755 packaging/lheadphone "${pkgdir}/usr/bin/lheadphone"
+
+  install -Dm644 packaging/lheadphone.desktop "${pkgdir}/usr/share/applications/lheadphone.desktop"
+  install -Dm644 packaging/lheadphone.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/lheadphone.svg"
+  install -Dm644 packaging/lheadphoned.service "${pkgdir}/usr/lib/systemd/user/lheadphoned.service"
+  install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+  install -Dm644 README.md "${pkgdir}/usr/share/doc/${pkgname}/README.md"
+
+  install -d "${pkgdir}/usr/share/lheadphone/qml"
+  cp -R --no-preserve=mode,ownership qml/. "${pkgdir}/usr/share/lheadphone/qml/"
+  find "${pkgdir}/usr/share/lheadphone/qml" -type d -exec chmod 755 {} +
+  find "${pkgdir}/usr/share/lheadphone/qml" -type f -exec chmod 644 {} +
+
+  install -d "${pkgdir}/usr/share/plasma/plasmoids/org.kde.plasma.lheadphone"
+  cp -R --no-preserve=mode,ownership plasmoid/. "${pkgdir}/usr/share/plasma/plasmoids/org.kde.plasma.lheadphone/"
+  find "${pkgdir}/usr/share/plasma/plasmoids/org.kde.plasma.lheadphone" -type d -exec chmod 755 {} +
+  find "${pkgdir}/usr/share/plasma/plasmoids/org.kde.plasma.lheadphone" -type f -exec chmod 644 {} +
+}

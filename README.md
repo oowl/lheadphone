@@ -16,7 +16,61 @@ Or run the pieces separately:
 cargo build --bin lheadphoned
 sudo setcap cap_net_admin,cap_net_raw+ep target/debug/lheadphoned
 target/debug/lheadphoned --port 8765
-qmlscene6 qml/Main.qml
+QT_QUICK_CONTROLS_STYLE=org.kde.desktop qml6 --apptype widget --qwindowicon lheadphone qml/Main.qml
+```
+
+The QML UI creates a system tray icon at startup. Left-click the tray icon to show or hide the main window; right-click it for a small native menu. AirPods controls stay in the main window or the Plasma applet frontend.
+
+## Plasma Applet
+
+The Plasma applet in `plasmoid/` is a separate frontend for the same local backend. It does not depend on the QML debug window being open.
+The applet's `Open App` button launches the installed desktop application through the `lheadphone:open` URL handler. The package should install `packaging/lheadphone.desktop` and provide an `lheadphone` launcher or binary that opens the QML app. The installed launcher keeps one QML UI instance per user session, so later launches activate the existing window instead of starting another copy.
+
+For local widget testing:
+
+```sh
+./scripts/run-plasmoid-dev.sh
+```
+
+To install the applet for the current user:
+
+```sh
+kpackagetool6 --type Plasma/Applet --install plasmoid
+```
+
+After installing, add `LHeadphone` from Plasma's widget picker. If you change the applet files later, use `--upgrade plasmoid`.
+
+## Arch Package
+
+Build a local Arch Linux package from this checkout:
+
+```sh
+./scripts/build-arch-package.sh
+```
+
+The package installs:
+
+```text
+/usr/bin/lheadphone
+/usr/bin/lheadphone-ui
+/usr/bin/lheadphoned
+/usr/share/lheadphone/qml
+/usr/share/plasma/plasmoids/org.kde.plasma.lheadphone
+/usr/share/applications/lheadphone.desktop
+/usr/share/icons/hicolor/scalable/apps/lheadphone.svg
+/usr/lib/systemd/user/lheadphoned.service
+```
+
+After installing the package, enable the backend if you want the widget to work without opening the app first:
+
+```sh
+systemctl --user enable --now lheadphoned.service
+```
+
+If the app does not appear in the KDE launcher immediately after installation, refresh the KDE service cache:
+
+```sh
+kbuildsycoca6
 ```
 
 Backend API:
@@ -66,4 +120,6 @@ The API shape intentionally mirrors the D-Bus methods from the protocol notes, s
 ```sh
 cargo test
 qmllint qml/Main.qml
+/usr/lib/qt6/bin/qmllint --unqualified disable plasmoid/contents/ui/*.qml
+kpackagetool6 --type Plasma/Applet --appstream-metainfo plasmoid
 ```

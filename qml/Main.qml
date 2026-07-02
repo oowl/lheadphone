@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Qt.labs.platform as Platform
 
 ApplicationWindow {
     id: root
@@ -263,6 +264,45 @@ ApplicationWindow {
         return "Off"
     }
 
+    function batteryPercentText(part) {
+        var value = root.batteryValue(part)
+        return value === null || value === undefined ? "--" : (value + "%")
+    }
+
+    function trayIconSource() {
+        return Qt.resolvedUrl(root.selectedIsAirPods()
+            ? "assets/airpods-tray.svg"
+            : "assets/headphones-tray.svg")
+    }
+
+    function trayTooltip() {
+        if (!root.hasSelectedDevice()) {
+            return root.backendOnline ? "LHeadphone" : "LHeadphone · Backend offline"
+        }
+        var text = root.selectedDevice.name
+        if (root.selectedIsAirPods()) {
+            text += " · L " + root.batteryPercentText("left")
+                 + " · R " + root.batteryPercentText("right")
+                 + " · Case " + root.batteryPercentText("case")
+        }
+        return text
+    }
+
+    function showMainWindow() {
+        root.visible = true
+        root.show()
+        root.raise()
+        root.requestActivate()
+    }
+
+    function toggleMainWindow() {
+        if (root.visible && root.active) {
+            root.visible = false
+        } else {
+            root.showMainWindow()
+        }
+    }
+
     Component.onCompleted: {
         // Center on the current screen so the window never opens partly
         // off the left/top edge on window managers that don't auto-place.
@@ -280,6 +320,55 @@ ApplicationWindow {
         running: true
         repeat: true
         onTriggered: root.refreshState()
+    }
+
+    Platform.SystemTrayIcon {
+        id: trayIcon
+        visible: true
+        icon.name: root.selectedIsAirPods() ? "audio-headphones-symbolic" : "audio-headphones"
+        icon.source: root.trayIconSource()
+        icon.mask: true
+        tooltip: root.trayTooltip()
+
+        Component.onCompleted: trayIcon.show()
+
+        onActivated: function(reason) {
+            if (reason === Platform.SystemTrayIcon.Trigger
+                    || reason === Platform.SystemTrayIcon.DoubleClick) {
+                root.toggleMainWindow()
+            }
+        }
+
+        menu: Platform.Menu {
+            Platform.MenuItem {
+                text: root.visible ? "Hide LHeadphone" : "Show LHeadphone"
+                onTriggered: root.visible ? root.visible = false : root.showMainWindow()
+            }
+            Platform.MenuItem {
+                text: "Refresh State"
+                onTriggered: root.refreshState()
+            }
+            Platform.MenuItem {
+                text: root.scanning ? "Scanning..." : "Scan for Devices"
+                enabled: !root.scanning
+                onTriggered: root.scanDevices()
+            }
+            Platform.MenuItem {
+                text: root.selectedDevice.connected ? "Disconnect" : "Connect"
+                enabled: root.hasSelectedDevice()
+                    && (root.selectedDevice.connected || root.deviceSupportsControl(root.selectedDevice.kind))
+                onTriggered: root.selectedDevice.connected
+                    ? root.disconnectDevice()
+                    : root.connectDevice(root.selectedDevice.mac, root.selectedDevice.kind)
+            }
+            Platform.MenuItem {
+                separator: true
+            }
+            Platform.MenuItem {
+                text: "Quit"
+                onTriggered: Qt.quit()
+            }
+        }
     }
 
     // ================= Layout =================
@@ -497,8 +586,8 @@ ApplicationWindow {
 
                 DeviceGlyph {
                     Layout.alignment: Qt.AlignHCenter
-                    width: 64
-                    height: 64
+                    Layout.preferredWidth: 64
+                    Layout.preferredHeight: 64
                     kind: "airpods"
                     stroke: theme.borderStrong
                 }
@@ -923,6 +1012,8 @@ ApplicationWindow {
     }
 
     component StatusPill: Rectangle {
+        id: statusPill
+
         property bool online: false
         implicitWidth: 66
         implicitHeight: 24
@@ -937,11 +1028,11 @@ ApplicationWindow {
                 Layout.preferredWidth: 6
                 Layout.preferredHeight: 6
                 radius: 3
-                color: parent.parent.online ? theme.green : theme.red
+                color: statusPill.online ? theme.green : theme.red
             }
             Label {
-                text: parent.parent.online ? "Online" : "Offline"
-                color: parent.parent.online ? theme.green : theme.red
+                text: statusPill.online ? "Online" : "Offline"
+                color: statusPill.online ? theme.green : theme.red
                 font.pixelSize: 11
                 font.weight: Font.DemiBold
             }
@@ -1065,6 +1156,8 @@ ApplicationWindow {
     }
 
     component InfoTile: Rectangle {
+        id: infoTile
+
         property string label: ""
         property string value: ""
         implicitHeight: 52
@@ -1078,7 +1171,7 @@ ApplicationWindow {
             anchors.rightMargin: 12
             spacing: 2
             Label {
-                text: parent.parent.label
+                text: infoTile.label
                 color: theme.textFaint
                 font.pixelSize: 10
                 font.weight: Font.DemiBold
@@ -1087,7 +1180,7 @@ ApplicationWindow {
                 elide: Text.ElideRight
             }
             Label {
-                text: parent.parent.value
+                text: infoTile.value
                 color: theme.text
                 font.pixelSize: 14
                 font.weight: Font.Medium

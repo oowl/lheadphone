@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PORT="${LHEADPHONE_PORT:-8765}"
+QML_FILE="${LHEADPHONE_QML_FILE:-/usr/share/lheadphone/qml/Main.qml}"
+
+if command -v systemctl >/dev/null 2>&1 && systemctl --user start lheadphoned.service >/dev/null 2>&1; then
+  :
+else
+  lheadphoned --port "$PORT" >/dev/null 2>&1 &
+fi
+
+export LHEADPHONE_QML_FILE="$QML_FILE"
+export QT_QUICK_CONTROLS_STYLE="${QT_QUICK_CONTROLS_STYLE:-org.kde.desktop}"
+
+if command -v lheadphone-ui >/dev/null 2>&1; then
+  exec lheadphone-ui "$@"
+fi
+
+if command -v qml6 >/dev/null 2>&1; then
+  QML_BIN=qml6
+elif command -v qml >/dev/null 2>&1; then
+  QML_BIN=qml
+else
+  echo "lheadphone: qml6 or qml is required" >&2
+  exit 127
+fi
+
+exec "$QML_BIN" --apptype widget --qwindowicon lheadphone "$QML_FILE"

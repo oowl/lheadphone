@@ -53,4 +53,5 @@ cleanup() {
 trap cleanup EXIT
 
 sleep 0.4
-qmlscene6 qml/Main.qml
+QT_QUICK_CONTROLS_STYLE="${QT_QUICK_CONTROLS_STYLE:-org.kde.desktop}" \
+  qml6 --apptype widget --qwindowicon lheadphone qml/Main.qml

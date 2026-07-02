@@ -1,0 +1,20 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Jun Wang",
+                "Email": "junouyang@apache.org"
+            }
+        ],
+        "Category": "Utilities",
+        "Description": "Plasma panel controls for AirPods through the local LHeadphone backend.",
+        "EnabledByDefault": false,
+        "Icon": "lheadphone",
+        "Id": "org.kde.plasma.lheadphone",
+        "License": "MIT",
+        "Name": "LHeadphone",
+        "Version": "0.1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

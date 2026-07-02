@@ -1,3 +1,6 @@
 /target/
 *.log
-
+*.pkg.tar.*
+*.src.tar.*
+/packaging/arch/pkg/
+/packaging/arch/src/

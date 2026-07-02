@@ -1,0 +1,15 @@
+post_install() {
+  if command -v setcap >/dev/null 2>&1; then
+    setcap cap_net_admin,cap_net_raw+ep /usr/bin/lheadphoned 2>/dev/null || \
+      echo "lheadphone: warning: failed to set Bluetooth raw socket capabilities on /usr/bin/lheadphoned" >&2
+  else
+    echo "lheadphone: warning: setcap is missing; raw HCI BLE scan may fail" >&2
+  fi
+
+  echo "lheadphone: start the backend with: systemctl --user enable --now lheadphoned.service"
+  echo "lheadphone: add the Plasma widget named LHeadphone from the widget picker"
+}
+
+post_upgrade() {
+  post_install
+}

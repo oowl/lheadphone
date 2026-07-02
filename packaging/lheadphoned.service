@@ -1,0 +1,11 @@
+[Unit]
+Description=LHeadphone local backend
+Documentation=man:lheadphoned(1)
+
+[Service]
+ExecStart=/usr/bin/lheadphoned --port 8765
+Restart=on-failure
+RestartSec=2s
+
+[Install]
+WantedBy=default.target

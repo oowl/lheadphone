@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=LHeadphone
+GenericName=Headphone Controller
+Comment=Control AirPods and headphone features
+Exec=lheadphone %u
+TryExec=lheadphone
+Icon=lheadphone
+Terminal=false
+MimeType=x-scheme-handler/lheadphone;
+Categories=AudioVideo;Audio;Qt;KDE;
+StartupNotify=true
+StartupWMClass=lheadphone
