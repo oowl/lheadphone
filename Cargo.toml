@@ -1,0 +1,12 @@
+[package]
+name = "lheadphone"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+rouille = "3.6"
+serde_json = "1"
+
+[[bin]]
+name = "lheadphoned"
+path = "src/main.rs"
